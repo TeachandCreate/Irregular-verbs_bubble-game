@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bikini Bottom Bubble Pop! - Irregular Verbs</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Quicksand', 'Nunito', sans-serif;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #0a3d6b;
+}
+
+#game-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#bg-image {
+  position: absolute;
+  top: 0; left: 0;
+  width: 105%;
+  height: 105%;
+  background: url('https://image.qwenlm.ai/public_source/fac78a2e-684f-4864-926e-60dc9caf5539/15fa7ea2a-5c4d-4cb6-a2af-bb57154b04c4.png') center/cover no-repeat;
+  transform: translate(-2.5%, -2.5%);
+  z-index: 0;
+  filter: saturate(1.1);
+  transition: transform 0.3s ease;
+}
+
+#light-rays {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 55%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.light-ray {
+  position: absolute;
+  top: -20px;
+  width: 50px;
+  height: 110%;
+  background: linear-gradient(180deg, rgba(255,255,220,0.25) 0%, rgba(255,255,220,0) 85%);
+  transform-origin: top center;
+  animation: rayWave 10s ease-in-out infinite;
+  filter: blur(20px);
+}
+@keyframes rayWave {
+  0%, 100% { transform: rotate(-6deg) scaleY(1); opacity: 0.5; }
+  50% { transform: rotate(6deg) scaleY(1.08); opacity: 0.8; }
+}
+
+#water-surface {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 6px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    rgba(255,255,255,0.0) 0%,
+    rgba(255,255,255,0.35) 15%,
+    rgba(255,255,255,0.0) 30%,
+    rgba(255,255,255,0.25) 50%,
+    rgba(255,255,255,0.0) 65%,
+    rgba(255,255,255,0.3) 80%,
+    rgba(255,255,255,0.0) 100%
+  );
+  animation: shimmer 3s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+.jellyfish {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  animation: jellyFloat var(--jelly-dur, 6s) ease-in-out infinite;
+  filter: drop-shadow(0 0 12px var(--jelly-glow, rgba(255,100,200,0.4)));
+}
+@keyframes jellyFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  30% { transform: translateY(-20px) rotate(2deg); }
+  60% { transform: translateY(-10px) rotate(-1deg); }
+}
+.jelly-bell {
+  border-radius: 50% 50% 30% 30%;
+  width: 100%;
+  height: 55%;
+}
+.jelly-tentacles {
+  width: 100%;
+  height: 45%;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+}
+.jelly-tentacle {
+  width: 2.5px;
+  border-radius: 0 0 3px 3px;
+  animation: tentacleWave 1.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+.jelly-tentacle:nth-child(odd) { animation-delay: 0.3s; }
+@keyframes tentacleWave {
+  0%, 100% { transform: skewX(-6deg); }
+  50% { transform: skewX(6deg); }
+}
+
+.air-bubble {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.35);
+  background: radial-gradient(circle at 30% 28%, rgba(255,255,255,0.45), rgba(255,255,255,0.06) 70%, transparent);
+  pointer-events: none;
+  z-index: 2;
+  animation: bubbleRise var(--rise-dur, 8s) linear infinite;
+  animation-delay: var(--rise-delay, 0s);
+}
+@keyframes bubbleRise {
+  0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+  8% { opacity: 0.7; }
+  50% { transform: translateY(-50vh) translateX(12px) scale(1.05); opacity: 0.55; }
+  90% { opacity: 0.25; }
+  100% { transform: translateY(-105vh) translateX(-8px) scale(0.85); opacity: 0; }
+}
+
+#particles-canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 40;
+}
+
+#hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, rgba(10,61,107,0.65) 0%, rgba(10,61,107,0.25) 70%, transparent 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+#hud-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #e8f4ff;
+}
+
+.hud-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.15);
+  padding: 4px 11px;
+  border-radius: 18px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.18);
+  backdrop-filter: blur(3px);
+  white-space: nowrap;
+}
+.hud-item .icon { font-size: 15px; }
+
+#progress-bar-container {
+  flex: 1;
+  max-width: 160px;
+  min-width: 60px;
+  height: 7px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 7px;
+  overflow: hidden;
+  margin: 0 6px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+#progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6b9d, #c44dff, #4ecdc4);
+  border-radius: 7px;
+  transition: width 0.5s ease;
+  width: 0%;
+  box-shadow: 0 0 8px rgba(196,77,255,0.5);
+}
+
+#shield-indicator {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  background: rgba(100,200,255,0.3);
+  padding: 3px 9px;
+  border-radius: 14px;
+  font-size: 12px;
+  color: #fff;
+  border: 1px solid rgba(100,200,255,0.4);
+  animation: shieldPulse 2s ease-in-out infinite;
+}
+@keyframes shieldPulse {
+  0%, 100% { box-shadow: 0 0 4px rgba(100,200,255,0.3); }
+  50% { box-shadow: 0 0 14px rgba(100,200,255,0.6); }
+}
+
+#question-area {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 55;
+  text-align: center;
+  background: rgba(10,61,107,0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 14px 36px;
+  border-radius: 24px;
+  border: 1px solid rgba(255,255,255,0.25);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.15);
+  min-width: 260px;
+}
+#question-area::before {
+  content: '';
+  position: absolute;
+  top: 3px; left: 12%;
+  width: 28%; height: 35%;
+  background: radial-gradient(ellipse, rgba(255,255,255,0.1) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#question-verb {
+  font-family: 'Quicksand', sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.35);
+}
+#question-hint {
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  color: rgba(255,255,255,0.7);
+  margin-top: 3px;
+  font-weight: 600;
+}
+
+#bubble-safe-zone {
+  position: absolute;
+  top: 140px;
+  left: 0; right: 0;
+  bottom: 50px;
+  z-index: 30;
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  z-index: 35;
+  transition: filter 0.2s;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: 8%;
+  left: 15%;
+  width: 30%;
+  height: 20%;
+  background: radial-gradient(ellipse, rgba(255,255,255,0.7) 0%, transparent 70%);
+  border-radius: 50%;
+  transform: rotate(-25deg);
+  pointer-events: none;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  top: 5%;
+  left: 27%;
+  width: 13%;
+  height: 9%;
+  background: rgba(255,255,255,0.85);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.bubble-color-0 {
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.85), rgba(100,200,255,0.5), rgba(50,150,220,0.35));
+  box-shadow: 0 0 25px rgba(100,200,255,0.4), inset 0 0 20px rgba(255,255,255,0.2);
+  border: 1.5px solid rgba(255,255,255,0.25);
+}
+.bubble-color-1 {
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.85), rgba(255,150,200,0.5), rgba(220,100,160,0.35));
+  box-shadow: 0 0 25px rgba(255,150,200,0.4), inset 0 0 20px rgba(255,255,255,0.2);
+  border: 1.5px solid rgba(255,255,255,0.25);
+}
+.bubble-color-2 {
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.85), rgba(150,255,200,0.5), rgba(100,200,160,0.35));
+  box-shadow: 0 0 25px rgba(150,255,200,0.4), inset 0 0 20px rgba(255,255,255,0.2);
+  border: 1.5px solid rgba(255,255,255,0.25);
+}
+.bubble-color-3 {
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.85), rgba(255,220,150,0.5), rgba(220,180,100,0.35));
+  box-shadow: 0 0 25px rgba(255,220,150,0.4), inset 0 0 20px rgba(255,255,255,0.2);
+  border: 1.5px solid rgba(255,255,255,0.25);
+}
+
+.bubble-verb1 {
+  font-family: 'Nunito', sans-serif;
+  font-size: var(--bub-fs1, 24px);
+  font-weight: 800;
+  color: #1a3a5c;
+  line-height: 1.15;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.3);
+}
+.bubble-separator {
+  font-family: 'Nunito', sans-serif;
+  font-size: var(--bub-fs-sep, 16px);
+  color: rgba(26,58,92,0.5);
+  margin: 1px 0;
+}
+.bubble-verb2 {
+  font-family: 'Nunito', sans-serif;
+  font-size: var(--bub-fs2, 22px);
+  font-weight: 700;
+  color: #2a4a6c;
+  line-height: 1.15;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.3);
+}
+
+.bubble:hover {
+  filter: brightness(1.15) drop-shadow(0 0 15px rgba(255,255,255,0.3));
+}
+
+.bubble.golden {
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,200,0.9), rgba(255,215,0,0.6), rgba(255,180,0,0.4)) !important;
+  box-shadow: 0 0 35px rgba(255,215,0,0.6), 0 0 70px rgba(255,215,0,0.2), inset 0 0 20px rgba(255,255,255,0.3) !important;
+  border: 1.5px solid rgba(255,215,0,0.5) !important;
+  animation: bubbleFloat var(--float-dur, 8s) ease-in-out infinite, bubbleDrift var(--drift-dur, 5s) ease-in-out infinite, goldenGlow 1.5s ease-in-out infinite !important;
+}
+@keyframes goldenGlow {
+  0%, 100% { box-shadow: 0 0 30px rgba(255,215,0,0.5), 0 0 60px rgba(255,215,0,0.2); }
+  50% { box-shadow: 0 0 50px rgba(255,215,0,0.7), 0 0 80px rgba(255,215,0,0.3); }
+}
+.bubble.golden .bubble-verb1, .bubble.golden .bubble-verb2 { color: #5d4e00; }
+
+@keyframes bubbleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+@keyframes bubbleDrift {
+  0%, 100% { margin-left: 0; }
+  25% { margin-left: 15px; }
+  75% { margin-left: -15px; }
+}
+
+.bubble.popping {
+  pointer-events: none;
+  animation: bubblePop 0.35s cubic-bezier(0.12, 0.8, 0.6, 1) forwards !important;
+}
+@keyframes bubblePop {
+  0% { transform: scale(1); opacity: 1; }
+  20% { transform: scale(1.25); opacity: 0.9; }
+  50% { transform: scale(1.4); opacity: 0.5; }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+.bubble.wrong {
+  pointer-events: none;
+  animation: bubbleWrong 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards !important;
+}
+@keyframes bubbleWrong {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; }
+  20% { transform: scale(1.1) rotate(6deg); }
+  100% { transform: scale(0.3) translateY(-220px) rotate(-18deg); opacity: 0; }
+}
+
+.pop-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,0.7);
+  pointer-events: none;
+  z-index: 45;
+  animation: popRingExpand 0.4s ease-out forwards;
+}
+@keyframes popRingExpand {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; border-width: 3px; }
+  100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; border-width: 1px; }
+}
+
+.feedback {
+  position: absolute;
+  z-index: 200;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 700;
+  font-size: 28px;
+  pointer-events: none;
+  animation: feedbackPop 0.8s ease-out forwards;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.35);
+}
+.feedback.correct { color: #4ecdc4; }
+.feedback.incorrect { color: #ff6b9d; }
+@keyframes feedbackPop {
+  0% { transform: scale(0) translateY(0); opacity: 1; }
+  40% { transform: scale(1.2) translateY(-20px); opacity: 1; }
+  100% { transform: scale(0.8) translateY(-70px); opacity: 0; }
+}
+
+#bottom-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  background: linear-gradient(0deg, rgba(10,61,107,0.55) 0%, rgba(10,61,107,0.15) 60%, transparent 100%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.btn-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.15);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: all 0.2s;
+  color: #fff;
+  backdrop-filter: blur(3px);
+}
+.btn-icon:hover {
+  background: rgba(255,255,255,0.3);
+  transform: scale(1.1);
+  border-color: rgba(255,255,255,0.4);
+}
+
+#progress-chain {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.progress-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  transition: all 0.3s;
+}
+.progress-dot.completed { background: #4ecdc4; box-shadow: 0 0 6px rgba(78,205,196,0.5); }
+.progress-dot.wrong-dot { background: #ff6b9d; box-shadow: 0 0 6px rgba(255,107,157,0.5); }
+.progress-dot.current {
+  background: #c44dff;
+  box-shadow: 0 0 8px rgba(196,77,255,0.6);
+  animation: dotPulse 1s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.5); }
+}
+
+.screen-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5,30,60,0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.4s ease;
+}
+.screen-overlay.active { opacity: 1; visibility: visible; }
+
+.screen-card {
+  background: rgba(10,61,107,0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 32px;
+  max-width: 440px;
+  width: 92%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.15);
+  position: relative;
+  overflow: hidden;
+}
+.screen-card::before {
+  content: '';
+  position: absolute;
+  top: 4px; left: 10%;
+  width: 35%; height: 30%;
+  background: radial-gradient(ellipse, rgba(255,255,255,0.1) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.screen-card h2 {
+  font-family: 'Quicksand', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.screen-card p {
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  color: rgba(255,255,255,0.75);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  color: rgba(255,255,255,0.7);
+}
+.stat-row .stat-val { font-weight: 700; color: #fff; }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 14px 30px;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 16px;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin: 5px;
+  color: white;
+}
+.btn-primary.green { background: linear-gradient(135deg, #4ecdc4, #36b5a8); }
+.btn-primary.blue { background: linear-gradient(135deg, #4a90d9, #5ba0e9); }
+.btn-primary.purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+.btn-primary.orange { background: linear-gradient(135deg, #f39c12, #e67e22); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+.btn-primary:active { transform: translateY(0); }
+
+#slowmo-indicator {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  background: rgba(255,215,0,0.25);
+  backdrop-filter: blur(8px);
+  padding: 5px 16px;
+  border-radius: 14px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #ffd700;
+  display: none;
+  border: 1px solid rgba(255,215,0,0.3);
+  animation: slowmoPulse 1s ease-in-out infinite;
+}
+@keyframes slowmoPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(255,215,0,0.2); }
+  50% { box-shadow: 0 0 18px rgba(255,215,0,0.4); }
+}
+#streak-indicator {
+  position: absolute;
+  top: 58px;
+  right: 14px;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,107,157,0.3);
+  backdrop-filter: blur(8px);
+  padding: 5px 12px;
+  border-radius: 14px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #ff6b9d;
+  border: 1px solid rgba(255,107,157,0.3);
+}
+
+.tooltip-text {
+  position: absolute;
+  z-index: 200;
+  background: rgba(10,61,107,0.85);
+  backdrop-filter: blur(8px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  animation: tooltipFade 2s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes tooltipFade {
+  0% { opacity: 0; transform: translateY(10px); }
+  15% { opacity: 1; transform: translateY(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-20px); }
+}
+
+.shield-break {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 300;
+  font-size: 52px;
+  animation: shieldBreakAnim 0.8s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes shieldBreakAnim {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  50% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+}
+
+.confetti-piece {
+  position: absolute;
+  border-radius: 2px;
+  animation: confettiFall linear forwards;
+  pointer-events: none;
+  z-index: 510;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+.title-art { font-size: 55px; margin-bottom: 6px; animation: titleBounce 2s ease-in-out infinite; }
+@keyframes titleBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@media (max-width: 600px) {
+  #hud { padding: 5px 8px; }
+  .hud-item { padding: 3px 7px; font-size: 11px; }
+  .hud-item .icon { font-size: 13px; }
+  #question-verb { font-size: 28px; }
+  #question-area { padding: 10px 20px; min-width: 210px; top: 52px; }
+  #bubble-safe-zone { top: 125px; }
+  .screen-card { padding: 22px; }
+  .screen-card h2 { font-size: 22px; }
+  #progress-chain { display: none; }
+}
+
+#review-list::-webkit-scrollbar { width: 6px; }
+#review-list::-webkit-scrollbar-track { background: transparent; }
+#review-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <div id="bg-image"></div>
+  <div id="water-surface"></div>
+  <div id="light-rays"></div>
+  <div id="jellyfish-container"></div>
+  <div id="air-bubbles-container"></div>
+  <canvas id="particles-canvas"></canvas>
+
+  <div id="hud" style="display:none;">
+    <div id="hud-section">
+      <div class="hud-item"><span class="icon">❤️</span><span id="lives-count">3</span></div>
+      <div id="shield-indicator">🛡️</div>
+    </div>
+    <div id="hud-section">
+      <div id="progress-chain"></div>
+      <div id="progress-bar-container"><div id="progress-bar"></div></div>
+      <span id="progress-text" style="font-family:'Nunito';font-weight:700;font-size:12px;color:#e8f4ff;">1/25</span>
+    </div>
+    <div id="hud-section">
+      <div class="hud-item"><span class="icon">🪙</span><span id="score-count">0</span></div>
+    </div>
+  </div>
+
+  <div id="question-area" style="display:none;">
+    <div id="question-verb">GO</div>
+    <div id="question-hint">Past Simple & Past Participle</div>
+  </div>
+
+  <div id="slowmo-indicator">⏱️ Slow Motion</div>
+  <div id="streak-indicator">🔥 <span id="streak-count">0</span></div>
+  <div id="bubble-safe-zone"></div>
+
+  <div id="bottom-bar" style="display:none;">
+    <button class="btn-icon" id="btn-pause" title="Pause">⏸️</button>
+    <button class="btn-icon" id="btn-help" title="Help">❓</button>
+  </div>
+
+  <div class="screen-overlay active" id="start-screen">
+    <div class="screen-card">
+      <div class="title-art">🫧</div>
+      <h2>Bikini Bottom Bubble Pop!</h2>
+      <p>Pop the bubbles with correct verb forms!<br>Level A2 • 25 questions</p>
+      <div style="text-align:left;background:rgba(255,255,255,0.08);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-family:'Nunito';font-size:13px;color:rgba(255,255,255,0.7);line-height:1.7;border:1px solid rgba(255,255,255,0.1);">
+        🎯 Click the bubble with correct <b>Past Simple</b> & <b>Past Participle</b><br>
+        🪙 +10 coins per correct answer<br>
+        🌟 Golden bubble = +20 bonus coins<br>
+        🛡️ Shield after 5 correct streak<br>
+        ⏱️ Slow-mo bonus slows down bubbles<br>
+        ❤️ 3 lives — don't pop wrong bubbles!
+      </div>
+      <button class="btn-primary green" id="btn-start" style="width:100%;font-size:17px;padding:14px 30px;">🚀 Start Adventure!</button>
+    </div>
+  </div>
+
+  <div id="pause-overlay" class="screen-overlay">
+    <div class="screen-card">
+      <h2>⏸️ Paused</h2>
+      <p>Take a breather!</p>
+      <button class="btn-primary blue" id="btn-resume">▶️ Resume</button>
+    </div>
+  </div>
+
+  <div class="screen-overlay" id="help-screen">
+    <div class="screen-card">
+      <h2>❓ How to Play</h2>
+      <p style="text-align:left;">
+        🔤 A verb appears — find its <b>Past Simple</b> & <b>Past Participle</b>.<br><br>
+        🫧 Bubbles float up with different pairs. Click the correct one!<br><br>
+        ✅ Correct: +10 coins, bubble pops with sparkles!<br>
+        ❌ Wrong: -1 life, bubble flies away.<br><br>
+        🌟 <b>Golden bubble:</b> +20 bonus coins!<br>
+        🛡️ <b>Shield:</b> protects from 1 mistake (5 streak).<br>
+        ⏱️ <b>Slow-mo:</b> bubbles move slower for 10s.
+      </p>
+      <button class="btn-primary purple" id="btn-close-help">Got it! ✨</button>
+    </div>
+  </div>
+
+  <div class="screen-overlay" id="gameover-screen">
+    <div class="screen-card">
+      <h2>😢 Oh No, Barnacles!</h2>
+      <p>You ran out of lives! Try again!</p>
+      <div id="gameover-stats"></div>
+      <div style="margin-top:16px;">
+        <button class="btn-primary green" id="btn-retry">🔄 New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-overlay" id="win-screen">
+    <div class="screen-card">
+      <h2>🏆 Bubble Master!</h2>
+      <p>Amazing! You completed all 25 verbs! 🌟</p>
+      <div id="win-stats"></div>
+      <div style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+        <button class="btn-primary green" id="btn-newgame">🔄 New Game</button>
+        <button class="btn-primary orange" id="btn-review">📝 Review Mistakes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-overlay" id="review-screen">
+    <div class="screen-card" style="max-width:520px;max-height:80vh;overflow-y:auto;">
+      <h2>📝 Mistakes Review</h2>
+      <div id="review-list" style="text-align:left;margin:12px 0;"></div>
+      <button class="btn-primary blue" id="btn-close-review">Back ✨</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== SOUND ENGINE ==========
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function createNoiseBuffer(duration) {
+  const bufSize = audioCtx.sampleRate * duration;
+  const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+  return buf;
+}
+
+let noiseBuffer = null;
+function getNoiseBuffer() {
+  if (!noiseBuffer) noiseBuffer = createNoiseBuffer(0.5);
+  return noiseBuffer;
+}
+
+function playSound(type) {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+
+  switch(type) {
+    case 'pop': {
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1200, now);
+      osc.frequency.exponentialRampToValueAtTime(200, now + 0.08);
+      oscGain.gain.setValueAtTime(0.35, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(oscGain); oscGain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.15);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = getNoiseBuffer();
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(0.4, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2000, now);
+      filter.frequency.exponentialRampToValueAtTime(500, now + 0.1);
+      filter.Q.value = 1.5;
+      noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination);
+      noise.start(now); noise.stop(now + 0.12);
+
+      const osc2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(800, now + 0.03);
+      g2.gain.setValueAtTime(0.15, now + 0.03);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc2.connect(g2); g2.connect(audioCtx.destination);
+      osc2.start(now + 0.03); osc2.stop(now + 0.18);
+      break;
+    }
+    case 'error': {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(280, now);
+      osc.frequency.linearRampToValueAtTime(140, now + 0.3);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.35);
+      break;
+    }
+    case 'bonus': {
+      [700, 900, 1100].forEach((f, i) => {
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.08);
+        g.gain.setValueAtTime(0.18, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.18);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.18);
+      });
+      break;
+    }
+    case 'win': {
+      [523, 659, 784, 1047].forEach((f, i) => {
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.15);
+        g.gain.setValueAtTime(0.2, now + i * 0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.4);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + i * 0.15); o.stop(now + i * 0.15 + 0.4);
+      });
+      break;
+    }
+    case 'shield': {
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(400, now);
+      o.frequency.exponentialRampToValueAtTime(650, now + 0.2);
+      g.gain.setValueAtTime(0.15, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.3);
+      break;
+    }
+    case 'float': {
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(500, now);
+      o.frequency.linearRampToValueAtTime(700, now + 0.1);
+      g.gain.setValueAtTime(0.04, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.12);
+      break;
+    }
+  }
+}
+
+// ========== PARTICLES ==========
+const canvas = document.getElementById('particles-canvas');
+const pCtx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Particle {
+  constructor(x, y, color, size, vx, vy, life, shape) {
+    this.x = x; this.y = y; this.color = color; this.size = size;
+    this.vx = vx; this.vy = vy; this.life = life; this.maxLife = life;
+    this.gravity = 0.15; this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 0.3;
+    this.shape = shape || (Math.random() > 0.5 ? 'circle' : 'rect');
+  }
+  update() {
+    this.x += this.vx; this.vy += this.gravity; this.y += this.vy;
+    this.life--; this.rotation += this.rotSpeed; this.vx *= 0.98;
+  }
+  draw(c) {
+    const alpha = Math.max(0, this.life / this.maxLife);
+    c.save(); c.globalAlpha = alpha; c.fillStyle = this.color;
+    c.translate(this.x, this.y); c.rotate(this.rotation);
+    if (this.shape === 'circle') {
+      c.beginPath(); c.arc(0, 0, this.size, 0, Math.PI * 2); c.fill();
+    } else if (this.shape === 'bubble') {
+      c.strokeStyle = this.color;
+      c.lineWidth = 1.5;
+      c.beginPath(); c.arc(0, 0, this.size, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.5)';
+      c.beginPath(); c.arc(-this.size * 0.3, -this.size * 0.3, this.size * 0.35, 0, Math.PI * 2); c.fill();
+    } else {
+      c.fillRect(-this.size, -this.size, this.size * 2, this.size * 2);
+    }
+    c.restore();
+  }
+  isDead() { return this.life <= 0; }
+}
+
+function spawnPopParticles(x, y, bubbleSize) {
+  const colors = [
+    'rgba(100,200,255,0.8)', 'rgba(255,150,200,0.8)',
+    'rgba(150,255,200,0.8)', 'rgba(255,220,150,0.8)',
+    'rgba(255,255,255,0.9)', 'rgba(200,230,255,0.7)'
+  ];
+
+  for (let i = 0; i < 40; i++) {
+    const angle = (Math.PI * 2 / 40) * i + (Math.random() - 0.5) * 0.3;
+    const speed = 2.5 + Math.random() * 6;
+    const sz = 4 + Math.random() * (bubbleSize * 0.1);
+    particles.push(new Particle(x, y, colors[Math.floor(Math.random() * colors.length)], sz, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.5, 30 + Math.random() * 25, 'bubble'));
+  }
+  for (let i = 0; i < 18; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1 + Math.random() * 4;
+    particles.push(new Particle(x, y, 'rgba(200,230,255,0.6)', 3 + Math.random() * 3, Math.cos(angle) * speed, Math.sin(angle) * speed - 2, 25 + Math.random() * 20, 'circle'));
+  }
+  for (let i = 0; i < 12; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 3 + Math.random() * 5;
+    particles.push(new Particle(x, y, colors[Math.floor(Math.random() * colors.length)], 3 + Math.random() * 4, Math.cos(angle) * speed, Math.sin(angle) * speed - 2, 35 + Math.random() * 25, 'rect'));
+  }
+}
+
+function spawnGoldenPopParticles(x, y, bubbleSize) {
+  const colors = [
+    'rgba(255,215,0,0.9)', 'rgba(255,200,0,0.8)', 'rgba(255,240,100,0.8)',
+    'rgba(255,255,200,0.9)', 'rgba(255,180,0,0.8)', 'rgba(255,255,255,0.7)'
+  ];
+  for (let i = 0; i < 50; i++) {
+    const angle = (Math.PI * 2 / 50) * i + (Math.random() - 0.5) * 0.3;
+    const speed = 3 + Math.random() * 7;
+    const sz = 4 + Math.random() * 6;
+    particles.push(new Particle(x, y, colors[Math.floor(Math.random() * colors.length)], sz, Math.cos(angle) * speed, Math.sin(angle) * speed - 2, 35 + Math.random() * 30, 'circle'));
+  }
+}
+
+function spawnWrongParticles(x, y) {
+  for (let i = 0; i < 14; i++) {
+    particles.push(new Particle(x, y, 'rgba(255,107,157,0.7)', 4 + Math.random() * 4, (Math.random() - 0.5) * 5, -1 - Math.random() * 3, 20 + Math.random() * 20, 'circle'));
+  }
+}
+
+function spawnConfetti(count) {
+  const colors = ['#4ECDC4', '#FF6B9D', '#45B7D1', '#FFD700', '#C44DFF', '#FF8C94', '#7BC67E', '#FFA07A'];
+  for (let i = 0; i < count; i++) {
+    particles.push(new Particle(Math.random() * canvas.width, -20, colors[Math.floor(Math.random() * colors.length)], 5 + Math.random() * 7, (Math.random() - 0.5) * 3, 1 + Math.random() * 3, 120 + Math.random() * 120, 'rect'));
+  }
+}
+
+function animateParticles() {
+  pCtx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter(p => !p.isDead());
+  particles.forEach(p => { p.update(); p.draw(pCtx); });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// ========== BACKGROUND EFFECTS ==========
+function createLightRays() {
+  const container = document.getElementById('light-rays');
+  for (let i = 0; i < 8; i++) {
+    const ray = document.createElement('div');
+    ray.className = 'light-ray';
+    ray.style.left = (8 + Math.random() * 82) + '%';
+    ray.style.animationDelay = (Math.random() * 5) + 's';
+    ray.style.animationDuration = (7 + Math.random() * 4) + 's';
+    ray.style.opacity = 0.3 + Math.random() * 0.4;
+    ray.style.width = (35 + Math.random() * 55) + 'px';
+    container.appendChild(ray);
+  }
+}
+
+function createJellyfish() {
+  const container = document.getElementById('jellyfish-container');
+  const configs = [
+    { x: 5, top: 12, size: 45, color1: 'rgba(255,100,200,0.55)', color2: 'rgba(255,150,220,0.35)', dur: 6, glow: 'rgba(255,100,200,0.4)', tentColor: 'rgba(255,100,200,0.35)' },
+    { x: 22, top: 18, size: 35, color1: 'rgba(100,200,255,0.55)', color2: 'rgba(150,220,255,0.35)', dur: 7, glow: 'rgba(100,200,255,0.4)', tentColor: 'rgba(100,200,255,0.35)' },
+    { x: 55, top: 8, size: 50, color1: 'rgba(200,100,255,0.55)', color2: 'rgba(220,150,255,0.35)', dur: 5.5, glow: 'rgba(200,100,255,0.4)', tentColor: 'rgba(200,100,255,0.35)' },
+    { x: 75, top: 22, size: 30, color1: 'rgba(100,255,200,0.5)', color2: 'rgba(150,255,220,0.3)', dur: 8, glow: 'rgba(100,255,200,0.35)', tentColor: 'rgba(100,255,200,0.3)' },
+    { x: 42, top: 28, size: 25, color1: 'rgba(255,200,100,0.5)', color2: 'rgba(255,220,150,0.3)', dur: 7.5, glow: 'rgba(255,200,100,0.35)', tentColor: 'rgba(255,200,100,0.3)' },
+    { x: 88, top: 12, size: 40, color1: 'rgba(255,120,180,0.5)', color2: 'rgba(255,160,200,0.3)', dur: 6.5, glow: 'rgba(255,120,180,0.35)', tentColor: 'rgba(255,120,180,0.3)' },
+  ];
+  configs.forEach(c => {
+    const jelly = document.createElement('div');
+    jelly.className = 'jellyfish';
+    jelly.style.left = c.x + '%';
+    jelly.style.top = c.top + '%';
+    jelly.style.width = c.size + 'px';
+    jelly.style.height = (c.size * 1.6) + 'px';
+    jelly.style.setProperty('--jelly-dur', c.dur + 's');
+    jelly.style.setProperty('--jelly-glow', c.glow);
+    jelly.style.animationDelay = (Math.random() * 3) + 's';
+    const tentacleCount = 5 + Math.floor(Math.random() * 3);
+    let tentaclesHTML = '';
+    for (let t = 0; t < tentacleCount; t++) {
+      const tentH = 12 + Math.random() * 18;
+      tentaclesHTML += `<div class="jelly-tentacle" style="height:${tentH}px;background:${c.tentColor};animation-delay:${t * 0.2}s;"></div>`;
+    }
+    jelly.innerHTML = `<div class="jelly-bell" style="background:radial-gradient(ellipse at 50% 40%, ${c.color1}, ${c.color2});"></div><div class="jelly-tentacles">${tentaclesHTML}</div>`;
+    container.appendChild(jelly);
+  });
+}
+
+function createAirBubbles() {
+  const container = document.getElementById('air-bubbles-container');
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement('div');
+    b.className = 'air-bubble';
+    const size = 6 + Math.random() * 22;
+    b.style.width = size + 'px';
+    b.style.height = size + 'px';
+    b.style.left = (3 + Math.random() * 94) + '%';
+    b.style.bottom = '-' + size + 'px';
+    b.style.setProperty('--rise-dur', (6 + Math.random() * 10) + 's');
+    b.style.setProperty('--rise-delay', (Math.random() * 10) + 's');
+    container.appendChild(b);
+  }
+}
+
+createLightRays();
+createJellyfish();
+createAirBubbles();
+
+document.addEventListener('mousemove', (e) => {
+  const x = (e.clientX / window.innerWidth - 0.5) * 12;
+  const y = (e.clientY / window.innerHeight - 0.5) * 12;
+  document.getElementById('bg-image').style.transform = `translate(calc(-2.5% + ${x}px), calc(-2.5% + ${y}px))`;
+});
+
+// ========== GAME DATA (50 verbs) ==========
+const allVerbs = [
+  { inf: 'GO', v1: 'went', v2: 'gone' },
+  { inf: 'SEE', v1: 'saw', v2: 'seen' },
+  { inf: 'TAKE', v1: 'took', v2: 'taken' },
+  { inf: 'WRITE', v1: 'wrote', v2: 'written' },
+  { inf: 'BREAK', v1: 'broke', v2: 'broken' },
+  { inf: 'EAT', v1: 'ate', v2: 'eaten' },
+  { inf: 'SWIM', v1: 'swam', v2: 'swum' },
+  { inf: 'FLY', v1: 'flew', v2: 'flown' },
+  { inf: 'BEGIN', v1: 'began', v2: 'begun' },
+  { inf: 'CHOOSE', v1: 'chose', v2: 'chosen' },
+  { inf: 'SPEAK', v1: 'spoke', v2: 'spoken' },
+  { inf: 'DRINK', v1: 'drank', v2: 'drunk' },
+  { inf: 'SING', v1: 'sang', v2: 'sung' },
+  { inf: 'RING', v1: 'rang', v2: 'rung' },
+  { inf: 'GIVE', v1: 'gave', v2: 'given' },
+  { inf: 'DRIVE', v1: 'drove', v2: 'driven' },
+  { inf: 'COME', v1: 'came', v2: 'come' },
+  { inf: 'RUN', v1: 'ran', v2: 'run' },
+  { inf: 'KNOW', v1: 'knew', v2: 'known' },
+  { inf: 'GROW', v1: 'grew', v2: 'grown' },
+  { inf: 'THROW', v1: 'threw', v2: 'thrown' },
+  { inf: 'DRAW', v1: 'drew', v2: 'drawn' },
+  { inf: 'SHOW', v1: 'showed', v2: 'shown' },
+  { inf: 'TEACH', v1: 'taught', v2: 'taught' },
+  { inf: 'CATCH', v1: 'caught', v2: 'caught' },
+  { inf: 'BUY', v1: 'bought', v2: 'bought' },
+  { inf: 'THINK', v1: 'thought', v2: 'thought' },
+  { inf: 'FIND', v1: 'found', v2: 'found' },
+  { inf: 'BUILD', v1: 'built', v2: 'built' },
+  { inf: 'SEND', v1: 'sent', v2: 'sent' },
+  { inf: 'LOSE', v1: 'lost', v2: 'lost' },
+  { inf: 'FEEL', v1: 'felt', v2: 'felt' },
+  { inf: 'SLEEP', v1: 'slept', v2: 'slept' },
+  { inf: 'KEEP', v1: 'kept', v2: 'kept' },
+  { inf: 'LEAVE', v1: 'left', v2: 'left' },
+  { inf: 'MEET', v1: 'met', v2: 'met' },
+  { inf: 'READ', v1: 'read', v2: 'read' },
+  { inf: 'WEAR', v1: 'wore', v2: 'worn' },
+  { inf: 'FORGET', v1: 'forgot', v2: 'forgotten' },
+  { inf: 'FREEZE', v1: 'froze', v2: 'frozen' },
+  { inf: 'BE', v1: 'was/were', v2: 'been' },
+  { inf: 'HAVE', v1: 'had', v2: 'had' },
+  { inf: 'DO', v1: 'did', v2: 'done' },
+  { inf: 'MAKE', v1: 'made', v2: 'made' },
+  { inf: 'SAY', v1: 'said', v2: 'said' },
+  { inf: 'GET', v1: 'got', v2: 'gotten' },
+  { inf: 'PUT', v1: 'put', v2: 'put' },
+  { inf: 'HIT', v1: 'hit', v2: 'hit' },
+  { inf: 'SET', v1: 'set', v2: 'set' },
+  { inf: 'HURT', v1: 'hurt', v2: 'hurt' },
+];
+
+function generateWrongForms(verb) {
+  const wrongs = [];
+  const strategies = [
+    { v1: verb.inf.toLowerCase() + 'ed', v2: verb.inf.toLowerCase() + 'ed' },
+    { v1: verb.inf.toLowerCase() + 'ed', v2: verb.v2 },
+    { v1: verb.v1, v2: verb.inf.toLowerCase() + 'ed' },
+    { v1: verb.v2, v2: verb.v1 },
+    { v1: verb.v1, v2: verb.v1 },
+    { v1: verb.inf.toLowerCase() + 'd', v2: verb.inf.toLowerCase() + 't' },
+  ];
+  const used = new Set();
+  const shuffled = strategies.sort(() => Math.random() - 0.5);
+  for (const s of shuffled) {
+    const key = s.v1 + '|' + s.v2;
+    if (!used.has(key) && s.v1 !== verb.v1 && s.v2 !== verb.v2) {
+      used.add(key); wrongs.push(s);
+    }
+    if (wrongs.length >= 3) break;
+  }
+  return wrongs;
+}
+
+// ========== GAME STATE ==========
+let gameState = {
+  current: 0, total: 25, score: 0, lives: 3, streak: 0, maxStreak: 0,
+  correct: 0, wrong: 0, bonuses: 0, shield: false, slowmo: false,
+  slowmoTimer: null, questions: [], mistakes: [], progressDots: [],
+  paused: false, started: false, startTime: null, animFrameId: null,
+  bubbleElements: [], bubbleSpeed: 1, currentBubbleSize: 100,
+};
+
+// ========== DOM REFS ==========
+const $hud = document.getElementById('hud');
+const $questionArea = document.getElementById('question-area');
+const $questionVerb = document.getElementById('question-verb');
+const $bubbleField = document.getElementById('bubble-safe-zone');
+const $bottomBar = document.getElementById('bottom-bar');
+const $livesCount = document.getElementById('lives-count');
+const $scoreCount = document.getElementById('score-count');
+const $progressText = document.getElementById('progress-text');
+const $progressBar = document.getElementById('progress-bar');
+const $progressChain = document.getElementById('progress-chain');
+const $shieldIndicator = document.getElementById('shield-indicator');
+const $streakIndicator = document.getElementById('streak-indicator');
+const $streakCount = document.getElementById('streak-count');
+const $slowmoIndicator = document.getElementById('slowmo-indicator');
+
+const $startScreen = document.getElementById('start-screen');
+const $pauseOverlay = document.getElementById('pause-overlay');
+const $helpScreen = document.getElementById('help-screen');
+const $gameoverScreen = document.getElementById('gameover-screen');
+const $winScreen = document.getElementById('win-screen');
+const $reviewScreen = document.getElementById('review-screen');
+
+// ========== HELPERS ==========
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showScreen(screen) {
+  [$startScreen, $pauseOverlay, $helpScreen, $gameoverScreen, $winScreen, $reviewScreen].forEach(s => s.classList.remove('active'));
+  if (screen) screen.classList.add('active');
+}
+
+function updateHUD() {
+  let heartsHTML = '';
+  for (let i = 0; i < 3; i++) heartsHTML += i < gameState.lives ? '❤️' : '🖤';
+  $livesCount.innerHTML = heartsHTML;
+  $scoreCount.textContent = gameState.score;
+  $progressText.textContent = `${gameState.current + 1}/${gameState.total}`;
+  $progressBar.style.width = (gameState.current / gameState.total * 100) + '%';
+  $shieldIndicator.style.display = gameState.shield ? 'flex' : 'none';
+  if (gameState.streak >= 3) {
+    $streakIndicator.style.display = 'flex';
+    $streakCount.textContent = gameState.streak;
+  } else {
+    $streakIndicator.style.display = 'none';
+  }
+  $progressChain.innerHTML = '';
+  for (let i = 0; i < gameState.total; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot';
+    if (i < gameState.progressDots.length) {
+      dot.classList.add(gameState.progressDots[i] ? 'completed' : 'wrong-dot');
+    } else if (i === gameState.current) {
+      dot.classList.add('current');
+    }
+    $progressChain.appendChild(dot);
+  }
+}
+
+function showFeedback(x, y, text, type) {
+  const fb = document.createElement('div');
+  fb.className = `feedback ${type}`;
+  fb.textContent = text;
+  fb.style.left = x + 'px';
+  fb.style.top = y + 'px';
+  document.getElementById('game-container').appendChild(fb);
+  setTimeout(() => fb.remove(), 900);
+}
+
+function showTooltip(text) {
+  const tt = document.createElement('div');
+  tt.className = 'tooltip-text';
+  tt.textContent = text;
+  tt.style.top = '115px';
+  tt.style.left = '50%';
+  tt.style.transform = 'translateX(-50%)';
+  document.getElementById('game-container').appendChild(tt);
+  setTimeout(() => tt.remove(), 2200);
+}
+
+// ========== BUBBLE CREATION ==========
+function createBubbles(question) {
+  $bubbleField.innerHTML = '';
+  gameState.bubbleElements = [];
+
+  const allOptions = [
+    { v1: question.v1, v2: question.v2, correct: true },
+    ...question.wrongs.map(w => ({ v1: w.v1, v2: w.v2, correct: false }))
+  ];
+  const shuffledOptions = shuffle(allOptions);
+  const numBubbles = shuffledOptions.length;
+  const fieldW = $bubbleField.offsetWidth || window.innerWidth;
+  const fieldH = $bubbleField.offsetHeight || (window.innerHeight - 190);
+
+  // Larger bubbles - use less padding between them
+  const bubbleSize = Math.min(170, Math.max(120, fieldW / (numBubbles * 1.35)));
+  const spacing = fieldW / (numBubbles + 1);
+
+  gameState.currentBubbleSize = bubbleSize;
+
+  shuffledOptions.forEach((opt, idx) => {
+    const bubble = document.createElement('div');
+    bubble.className = `bubble bubble-color-${idx % 4}`;
+    const size = bubbleSize;
+    bubble.style.width = size + 'px';
+    bubble.style.height = size + 'px';
+
+    const fs1 = Math.max(18, size * 0.20);
+    const fs2 = Math.max(16, size * 0.18);
+    const fsSep = Math.max(12, size * 0.12);
+    bubble.style.setProperty('--bub-fs1', fs1 + 'px');
+    bubble.style.setProperty('--bub-fs2', fs2 + 'px');
+    bubble.style.setProperty('--bub-fs-sep', fsSep + 'px');
+
+    const startX = spacing * (idx + 1) - size / 2;
+    const maxTop = fieldH - size;
+    const minTop = fieldH * 0.25;
+    const startY = minTop + Math.random() * (maxTop - minTop);
+    bubble.style.left = startX + 'px';
+    bubble.style.top = startY + 'px';
+
+    const floatDur = (5 + Math.random() * 4) + 's';
+    const driftDur = (3 + Math.random() * 3) + 's';
+    bubble.style.setProperty('--float-dur', floatDur);
+    bubble.style.setProperty('--drift-dur', driftDur);
+    bubble.style.animation = `bubbleFloat ${floatDur} ease-in-out infinite, bubbleDrift ${driftDur} ease-in-out infinite`;
+    bubble.style.animationDelay = `${Math.random() * 2}s, ${Math.random() * 2}s`;
+
+    bubble.innerHTML = `
+      <span class="bubble-verb1">${opt.v1}</span>
+      <span class="bubble-separator">/</span>
+      <span class="bubble-verb2">${opt.v2}</span>
+    `;
+
+    let isGolden = false;
+    if (opt.correct && Math.random() < 0.12) {
+      isGolden = true;
+      bubble.classList.add('golden');
+      bubble.dataset.bonus = 'golden';
+    } else if (!opt.correct && Math.random() < 0.08) {
+      isGolden = true;
+      bubble.classList.add('golden');
+      bubble.dataset.bonus = 'golden-wrong';
+    }
+
+    bubble.dataset.correct = opt.correct;
+    bubble.addEventListener('click', (e) => {
+      if (gameState.paused) return;
+      handleBubbleClick(bubble, opt.correct, isGolden, e, size);
+    });
+
+    $bubbleField.appendChild(bubble);
+    gameState.bubbleElements.push({ el: bubble, opt, startX, startY, fieldH });
+  });
+
+  gameState.bubbleSpeed = gameState.slowmo ? 0.4 : 1;
+}
+
+// Shockwave ring effect
+function createShockwave(x, y, color) {
+  for (let i = 0; i < 3; i++) {
+    const ring = document.createElement('div');
+    ring.className = 'pop-ring';
+    ring.style.left = x + 'px';
+    ring.style.top = y + 'px';
+    ring.style.width = '30px';
+    ring.style.height = '30px';
+    ring.style.borderColor = color;
+    ring.style.animationDelay = (i * 0.06) + 's';
+    document.getElementById('game-container').appendChild(ring);
+    setTimeout(() => ring.remove(), 500);
+  }
+}
+
+function handleBubbleClick(bubble, isCorrect, isGolden, event, size) {
+  if (bubble.classList.contains('popping') || bubble.classList.contains('wrong')) return;
+
+  const rect = bubble.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  if (isCorrect) {
+    bubble.classList.add('popping');
+    createShockwave(cx, cy, 'rgba(255,255,255,0.7)');
+
+    if (isGolden) {
+      spawnGoldenPopParticles(cx, cy, size);
+    } else {
+      spawnPopParticles(cx, cy, size);
+    }
+
+    let points = 10;
+    if (isGolden) {
+      points = 20;
+      gameState.bonuses++;
+      playSound('bonus');
+      showFeedback(cx - 55, cy - 45, '🌟 GOLDEN! +20', 'correct');
+    } else {
+      playSound('pop');
+      showFeedback(cx - 40, cy - 45, '🫧 POP! +10', 'correct');
+    }
+
+    gameState.score += points;
+    gameState.correct++;
+    gameState.streak++;
+    if (gameState.streak > gameState.maxStreak) gameState.maxStreak = gameState.streak;
+    gameState.progressDots.push(true);
+
+    if (gameState.streak >= 5 && !gameState.shield) {
+      gameState.shield = true;
+      playSound('shield');
+      showTooltip('🛡️ Shield earned! One mistake protected.');
+    }
+
+    if (gameState.streak >= 3 && gameState.streak % 3 === 0 && !gameState.slowmo) {
+      gameState.slowmo = true;
+      if (gameState.slowmoTimer) clearTimeout(gameState.slowmoTimer);
+      gameState.slowmoTimer = setTimeout(() => {
+        gameState.slowmo = false;
+        $slowmoIndicator.style.display = 'none';
+        gameState.bubbleSpeed = 1;
+      }, 10000);
+      $slowmoIndicator.style.display = 'block';
+      showTooltip('⏱️ Slow Motion for 10 seconds!');
+    }
+
+    updateHUD();
+
+    setTimeout(() => {
+      gameState.current++;
+      if (gameState.current >= gameState.total) winGame();
+      else loadQuestion();
+    }, 500);
+
+  } else {
+    bubble.classList.add('wrong');
+    spawnWrongParticles(cx, cy);
+    playSound('error');
+    showFeedback(cx - 35, cy - 45, '😢 Oops!', 'incorrect');
+
+    if (gameState.shield) {
+      gameState.shield = false;
+      playSound('shield');
+      const sb = document.createElement('div');
+      sb.className = 'shield-break';
+      sb.textContent = '🛡️';
+      document.body.appendChild(sb);
+      setTimeout(() => sb.remove(), 900);
+      showTooltip('🛡️ Shield absorbed the hit!');
+    } else {
+      gameState.lives--;
+    }
+
+    gameState.wrong++;
+    gameState.streak = 0;
+    gameState.progressDots.push(false);
+    gameState.mistakes.push(gameState.questions[gameState.current]);
+
+    updateHUD();
+
+    if (gameState.lives <= 0) {
+      setTimeout(() => gameOver(), 600);
+    } else {
+      setTimeout(() => {
+        gameState.current++;
+        if (gameState.current >= gameState.total) winGame();
+        else loadQuestion();
+      }, 700);
+    }
+  }
+}
+
+// ========== GAME FLOW ==========
+function initGame() {
+  const selected = shuffle(allVerbs).slice(0, 25);
+  gameState.questions = selected.map(verb => {
+    const wrongs = generateWrongForms(verb);
+    return { inf: verb.inf, v1: verb.v1, v2: verb.v2, wrongs, fullVerb: verb };
+  });
+  Object.assign(gameState, {
+    current: 0, score: 0, lives: 3, streak: 0, maxStreak: 0,
+    correct: 0, wrong: 0, bonuses: 0, shield: false, slowmo: false,
+    slowmoTimer: null, mistakes: [], progressDots: [],
+    paused: false, started: true, startTime: Date.now(), bubbleSpeed: 1,
+  });
+  if (gameState.slowmoTimer) clearTimeout(gameState.slowmoTimer);
+  $slowmoIndicator.style.display = 'none';
+  updateHUD();
+}
+
+function loadQuestion() {
+  if (gameState.current >= gameState.total) return;
+  const q = gameState.questions[gameState.current];
+  $questionVerb.textContent = q.inf;
+  createBubbles(q);
+  updateHUD();
+  playSound('float');
+}
+
+function winGame() {
+  gameState.started = false;
+  $hud.style.display = 'none';
+  $questionArea.style.display = 'none';
+  $bottomBar.style.display = 'none';
+  $bubbleField.innerHTML = '';
+
+  const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+  const accuracy = gameState.correct + gameState.wrong > 0
+    ? Math.round(gameState.correct / (gameState.correct + gameState.wrong) * 100) : 100;
+  const minutes = Math.floor(elapsed / 60);
+  const seconds = elapsed % 60;
+
+  document.getElementById('win-stats').innerHTML = `
+    <div class="stat-row"><span>Score</span><span class="stat-val">🪙 ${gameState.score}</span></div>
+    <div class="stat-row"><span>Accuracy</span><span class="stat-val">${accuracy}%</span></div>
+    <div class="stat-row"><span>Correct / Total</span><span class="stat-val">${gameState.correct} / ${gameState.total}</span></div>
+    <div class="stat-row"><span>Time</span><span class="stat-val">${minutes}m ${seconds}s</span></div>
+    <div class="stat-row"><span>Max Streak</span><span class="stat-val">🔥 ${gameState.maxStreak}</span></div>
+    <div class="stat-row"><span>Bonuses</span><span class="stat-val">🌟 ${gameState.bonuses}</span></div>
+  `;
+
+  showScreen($winScreen);
+  playSound('win');
+
+  let confettiInterval = setInterval(() => spawnConfetti(15), 300);
+  setTimeout(() => clearInterval(confettiInterval), 5000);
+}
+
+function gameOver() {
+  gameState.started = false;
+  $hud.style.display = 'none';
+  $questionArea.style.display = 'none';
+  $bottomBar.style.display = 'none';
+  $bubbleField.innerHTML = '';
+
+  const accuracy = gameState.correct + gameState.wrong > 0
+    ? Math.round(gameState.correct / (gameState.correct + gameState.wrong) * 100) : 0;
+
+  document.getElementById('gameover-stats').innerHTML = `
+    <div class="stat-row"><span>Score</span><span class="stat-val">🪙 ${gameState.score}</span></div>
+    <div class="stat-row"><span>Accuracy</span><span class="stat-val">${accuracy}%</span></div>
+    <div class="stat-row"><span>Reached</span><span class="stat-val">${gameState.current} / ${gameState.total}</span></div>
+    <div class="stat-row"><span>Max Streak</span><span class="stat-val">🔥 ${gameState.maxStreak}</span></div>
+  `;
+
+  showScreen($gameoverScreen);
+}
+
+function showReview() {
+  const list = document.getElementById('review-list');
+  if (gameState.mistakes.length === 0) {
+    list.innerHTML = '<p style="text-align:center;color:#4ecdc4;font-family:Nunito;">No mistakes! Perfect! 🎉</p>';
+  } else {
+    list.innerHTML = gameState.mistakes.map(m => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(255,107,157,0.1);margin-bottom:8px;border:1px solid rgba(255,107,157,0.15);">
+        <div>
+          <strong style="color:#fff;font-family:Quicksand;">${m.inf}</strong>
+          <span style="color:rgba(255,255,255,0.6);font-family:Nunito;margin-left:8px;">→ ${m.v1} / ${m.v2}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+  showScreen($reviewScreen);
+}
+
+// ========== BUBBLE ANIMATION ==========
+function animateBubbles() {
+  if (!gameState.started || gameState.paused) {
+    gameState.animFrameId = requestAnimationFrame(animateBubbles);
+    return;
+  }
+  const fieldH = $bubbleField.offsetHeight;
+  const speed = 0.3 * gameState.bubbleSpeed;
+  const maxTop = fieldH * 0.2;
+
+  gameState.bubbleElements.forEach(b => {
+    if (b.el.classList.contains('popping') || b.el.classList.contains('wrong')) return;
+    let currentTop = parseFloat(b.el.style.top);
+    currentTop -= speed;
+
+    if (currentTop < maxTop) {
+      currentTop = fieldH - b.el.offsetHeight - 10 - Math.random() * 30;
+    }
+
+    b.el.style.top = currentTop + 'px';
+  });
+
+  gameState.animFrameId = requestAnimationFrame(animateBubbles);
+}
+
+// ========== EVENTS ==========
+document.getElementById('btn-start').addEventListener('click', () => {
+  ensureAudio();
+  initGame();
+  showScreen(null);
+  $hud.style.display = 'flex';
+  $questionArea.style.display = 'block';
+  $bottomBar.style.display = 'flex';
+  loadQuestion();
+  gameState.animFrameId = requestAnimationFrame(animateBubbles);
+});
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  gameState.paused = !gameState.paused;
+  $pauseOverlay.classList.toggle('active', gameState.paused);
+});
+
+document.getElementById('btn-resume').addEventListener('click', () => {
+  gameState.paused = false;
+  $pauseOverlay.classList.remove('active');
+});
+
+document.getElementById('btn-help').addEventListener('click', () => showScreen($helpScreen));
+document.getElementById('btn-close-help').addEventListener('click', () => showScreen(null));
+
+document.getElementById('btn-retry').addEventListener('click', () => {
+  if (gameState.slowmoTimer) clearTimeout(gameState.slowmoTimer);
+  cancelAnimationFrame(gameState.animFrameId);
+  initGame();
+  showScreen(null);
+  $hud.style.display = 'flex';
+  $questionArea.style.display = 'block';
+  $bottomBar.style.display = 'flex';
+  loadQuestion();
+  gameState.animFrameId = requestAnimationFrame(animateBubbles);
+});
+
+document.getElementById('btn-newgame').addEventListener('click', () => {
+  if (gameState.slowmoTimer) clearTimeout(gameState.slowmoTimer);
+  cancelAnimationFrame(gameState.animFrameId);
+  particles = [];
+  initGame();
+  showScreen(null);
+  $hud.style.display = 'flex';
+  $questionArea.style.display = 'block';
+  $bottomBar.style.display = 'flex';
+  loadQuestion();
+  gameState.animFrameId = requestAnimationFrame(animateBubbles);
+});
+
+document.getElementById('btn-review').addEventListener('click', () => showReview());
+document.getElementById('btn-close-review').addEventListener('click', () => showScreen($winScreen));
+
+document.addEventListener('touchstart', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTap = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTap < 300) e.preventDefault();
+  lastTap = now;
+}, { passive: false });
+</script>
+</body>
+</html>
+
